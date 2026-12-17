@@ -29,7 +29,7 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
 ]
 
 export interface SuiteApp {
-  key: 'crm' | 'projects' | 'hr' | 'bi' | 'books' | 'inventory' | 'procurement' | 'support' | 'payroll'
+  key: 'crm' | 'projects' | 'hr' | 'bi' | 'books' | 'inventory' | 'procurement' | 'support' | 'payroll' | 'documents'
   name: string
   short: string
   href: string
@@ -43,11 +43,12 @@ export const SUITE_APPS: SuiteApp[] = [
   { key: 'procurement', name: 'KME Procurement', short: 'Suppliers and purchase orders', href: '/KME-Procurement/' },
   { key: 'support', name: 'KME Support', short: 'Tickets and complaints', href: '/KME-Support/' },
   { key: 'payroll', name: 'KME Payroll', short: 'Pay runs and payslips', href: '/KME-Payroll/' },
+  { key: 'documents', name: 'KME Documents', short: 'Files, versions and approval', href: '/KME-Documents/' },
   { key: 'books', name: 'Accounting', short: 'Income, tax and books', href: '/salary-expense-calculator/' },
   { key: 'bi', name: 'KME BI', short: 'Executive intelligence', href: '/KMEBI/' },
 ]
 
-export type Domain = 'crm' | 'projects' | 'hr' | 'books' | 'inventory' | 'procurement' | 'support' | 'payroll'
+export type Domain = 'crm' | 'projects' | 'hr' | 'books' | 'inventory' | 'procurement' | 'support' | 'payroll' | 'documents'
 
 export interface Envelope<T> {
   data: T
@@ -286,4 +287,21 @@ export interface SharedPayRun {
 }
 export interface PayrollShare {
   runs: SharedPayRun[]
+}
+
+/** Document metadata only. File contents and confidential documents are never shared. */
+export interface SharedDocument {
+  id: string
+  title: string
+  category: string
+  status: 'Draft' | 'In review' | 'Approved' | 'Archived'
+  version: number
+  updatedAt: string
+  /** Date a review is due, YYYY-MM-DD. */
+  reviewBy?: string
+  /** Reference to a record in another app, such as a PO number. */
+  linkedTo?: string
+}
+export interface DocumentsShare {
+  documents: SharedDocument[]
 }
