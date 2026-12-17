@@ -29,7 +29,7 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
 ]
 
 export interface SuiteApp {
-  key: 'crm' | 'projects' | 'hr' | 'bi' | 'books' | 'inventory' | 'procurement' | 'support'
+  key: 'crm' | 'projects' | 'hr' | 'bi' | 'books' | 'inventory' | 'procurement' | 'support' | 'payroll'
   name: string
   short: string
   href: string
@@ -42,11 +42,12 @@ export const SUITE_APPS: SuiteApp[] = [
   { key: 'inventory', name: 'KME Inventory', short: 'Stock and loans', href: '/laptop-loans/' },
   { key: 'procurement', name: 'KME Procurement', short: 'Suppliers and purchase orders', href: '/KME-Procurement/' },
   { key: 'support', name: 'KME Support', short: 'Tickets and complaints', href: '/KME-Support/' },
+  { key: 'payroll', name: 'KME Payroll', short: 'Pay runs and payslips', href: '/KME-Payroll/' },
   { key: 'books', name: 'Accounting', short: 'Income, tax and books', href: '/salary-expense-calculator/' },
   { key: 'bi', name: 'KME BI', short: 'Executive intelligence', href: '/KMEBI/' },
 ]
 
-export type Domain = 'crm' | 'projects' | 'hr' | 'books' | 'inventory' | 'procurement' | 'support'
+export type Domain = 'crm' | 'projects' | 'hr' | 'books' | 'inventory' | 'procurement' | 'support' | 'payroll'
 
 export interface Envelope<T> {
   data: T
@@ -266,4 +267,23 @@ export interface SharedTicket {
 }
 export interface SupportShare {
   tickets: SharedTicket[]
+}
+
+/** One monthly pay run, totals only. Individual salaries and payslips are never shared. */
+export interface SharedPayRun {
+  id: string
+  /** Month the run pays for, YYYY-MM. */
+  period: string
+  status: 'Draft' | 'Approved' | 'Paid'
+  headcount: number
+  gross: number
+  net: number
+  /** Income tax withheld for the tax authority. */
+  paye: number
+  /** Gross plus employer contributions. */
+  employerCost: number
+  paidOn?: string
+}
+export interface PayrollShare {
+  runs: SharedPayRun[]
 }
