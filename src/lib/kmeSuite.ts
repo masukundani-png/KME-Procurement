@@ -29,7 +29,7 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
 ]
 
 export interface SuiteApp {
-  key: 'crm' | 'projects' | 'hr' | 'bi' | 'books' | 'inventory' | 'procurement'
+  key: 'crm' | 'projects' | 'hr' | 'bi' | 'books' | 'inventory' | 'procurement' | 'support'
   name: string
   short: string
   href: string
@@ -41,11 +41,12 @@ export const SUITE_APPS: SuiteApp[] = [
   { key: 'hr', name: 'KME HR', short: 'People and leave', href: '/peopleman-hr/' },
   { key: 'inventory', name: 'KME Inventory', short: 'Stock and loans', href: '/laptop-loans/' },
   { key: 'procurement', name: 'KME Procurement', short: 'Suppliers and purchase orders', href: '/KME-Procurement/' },
+  { key: 'support', name: 'KME Support', short: 'Tickets and complaints', href: '/KME-Support/' },
   { key: 'books', name: 'Accounting', short: 'Income, tax and books', href: '/salary-expense-calculator/' },
   { key: 'bi', name: 'KME BI', short: 'Executive intelligence', href: '/KMEBI/' },
 ]
 
-export type Domain = 'crm' | 'projects' | 'hr' | 'books' | 'inventory' | 'procurement'
+export type Domain = 'crm' | 'projects' | 'hr' | 'books' | 'inventory' | 'procurement' | 'support'
 
 export interface Envelope<T> {
   data: T
@@ -249,4 +250,20 @@ export interface ProcurementShare {
   orders: SharedPurchaseOrder[]
   receipts: SharedReceipt[]
   pendingApprovals: number
+}
+
+export interface SharedTicket {
+  id: string
+  number: string
+  customer: string
+  kind: 'Ticket' | 'Complaint' | 'Service request'
+  priority: 'Low' | 'Normal' | 'High' | 'Urgent'
+  status: 'Open' | 'In progress' | 'Waiting on customer' | 'Resolved' | 'Closed'
+  createdAt: string
+  /** SLA deadline for a first resolution. */
+  dueAt: string
+  resolvedAt?: string
+}
+export interface SupportShare {
+  tickets: SharedTicket[]
 }
