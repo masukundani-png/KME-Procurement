@@ -1,3 +1,4 @@
+import { makeId } from './ids';
 import { MANAGER_LIMIT, type Actor, type Db, type Order, type Receipt, type Requisition, type Supplier } from './types';
 
 /** Pure procurement rules. Every function returns a new Db or an error message; nothing here touches storage. */
@@ -24,7 +25,7 @@ export function addSupplier(db: Db, i: SupplierInput): Result {
   const err = validateSupplier(db, i);
   if (err) return fail(err);
   const seq = db.seq + 1;
-  return { ok: true, db: { ...db, seq, suppliers: [...db.suppliers, { ...i, name: i.name.trim(), category: i.category.trim() || 'General', id: `SUP-${seq}`, active: true }] } };
+  return { ok: true, db: { ...db, seq, suppliers: [...db.suppliers, { ...i, name: i.name.trim(), category: i.category.trim() || 'General', id: makeId('SUP', seq), active: true }] } };
 }
 export function updateSupplier(db: Db, id: string, i: SupplierInput): Result {
   if (!db.suppliers.some((s) => s.id === id)) return fail('Supplier not found.');
@@ -57,7 +58,7 @@ export function createRequisition(db: Db, i: RequisitionInput, requester: string
   if (!i.justification.trim()) return fail('Give a short reason so the approver can decide.');
   const seq = db.seq + 1;
   const r: Requisition = {
-    id: `REQ-${seq}`, number: `REQ-${pad(seq)}`, requester, supplierId: sup.id, supplierName: sup.name, description: i.description.trim(), sku: i.sku.trim(),
+    id: makeId('REQ', seq), number: `REQ-${pad(seq)}`, requester, supplierId: sup.id, supplierName: sup.name, description: i.description.trim(), sku: i.sku.trim(),
     qty: i.qty, unitCost: i.unitCost, total: Math.round(i.qty * i.unitCost * 100) / 100, justification: i.justification.trim(), status: 'Pending', createdAt: nowIso(),
   };
   return { ok: true, db: { ...db, seq, requisitions: [r, ...db.requisitions] } };
@@ -85,7 +86,7 @@ export function raiseOrder(db: Db, requisitionId: string): Result {
   const seq = db.seq + 1;
   const issuedOn = today();
   const o: Order = {
-    id: `PO-${seq}`, number: `PO-${pad(seq)}`, requisitionId: r.id, supplierId: sup.id, supplierName: sup.name, description: r.description, sku: r.sku,
+    id: makeId('PO', seq), number: `PO-${pad(seq)}`, requisitionId: r.id, supplierId: sup.id, supplierName: sup.name, description: r.description, sku: r.sku,
     qty: r.qty, received: 0, unitCost: r.unitCost, total: r.total, status: 'Issued', issuedOn, dueOn: addDays(issuedOn, sup.termsDays), paid: false,
   };
   return { ok: true, db: { ...db, seq, orders: [o, ...db.orders], requisitions: db.requisitions.map((x) => (x.id === r.id ? { ...x, status: 'Ordered' } : x)) } };
@@ -100,7 +101,7 @@ export function receiveGoods(db: Db, orderId: string, qty: number, by: string): 
   if (qty > outstanding) return fail(`Only ${outstanding} still to receive on ${o.number}.`);
   const received = o.received + qty;
   const seq = db.seq + 1;
-  const receipt: Receipt = { id: `RCT-${seq}`, orderId: o.id, orderNumber: o.number, sku: o.sku, qty, receivedAt: nowIso(), by };
+  const receipt: Receipt = { id: makeId('RCT', seq), orderId: o.id, orderNumber: o.number, sku: o.sku, qty, receivedAt: nowIso(), by };
   return {
     ok: true,
     db: { ...db, seq, receipts: [receipt, ...db.receipts], orders: db.orders.map((x) => (x.id === o.id ? { ...x, received, status: received === x.qty ? 'Received' : 'Part received' } : x)) },

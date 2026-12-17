@@ -3,6 +3,7 @@ import { Check, PackageCheck, Plus, X } from 'lucide-react';
 import { read, type InventoryShare } from '../lib/kmeSuite';
 import { cancelOrder, createRequisition, decideRequisition, addSupplier, updateSupplier, markPaid, raiseOrder, receiveGoods, roleCanApprove, setSupplierActive, totals, isOverdue } from '../procurement';
 import { actor, clearAll, loadSample, run } from '../store';
+import { liveMode } from '../lib/supabase';
 import { MANAGER_LIMIT, type Db, type Order, type ReqStatus, type OrderStatus, type Supplier, type View } from '../types';
 import { EmptyState, ErrorLine, Field, Modal, Pill, ghostBtn, inputCls, money, primaryBtn, when, type Tone } from './ui';
 
@@ -28,7 +29,7 @@ export function Overview({ db, onGo }: { db: Db; onGo: (v: View) => void }) {
     return (
       <EmptyState title="No procurement data yet" body="Add your first supplier to begin, or load sample data to look around.">
         <button type="button" className={primaryBtn} onClick={() => onGo('suppliers')}>Add a supplier</button>
-        <button type="button" className={ghostBtn} onClick={loadSample}>Load sample data</button>
+        {!liveMode && <button type="button" className={ghostBtn} onClick={loadSample}>Load sample data</button>}
       </EmptyState>
     );
   return (
@@ -60,7 +61,7 @@ export function Overview({ db, onGo }: { db: Db; onGo: (v: View) => void }) {
           {t.openOrders === 0 && <p className="text-sm text-slate-500">No open orders.</p>}
         </section>
       </div>
-      <p className="text-xs text-slate-500">Received goods with an inventory SKU are added to stock in KME Inventory, and order totals feed KME BI. <button type="button" onClick={clearAll} className="underline hover:text-slate-300 cursor-pointer">Clear all data</button></p>
+      <p className="text-xs text-slate-500">Received goods with an inventory SKU are added to stock in KME Inventory, and order totals feed KME BI. {!liveMode && <button type="button" onClick={clearAll} className="underline hover:text-slate-300 cursor-pointer">Clear all data</button>}</p>
     </div>
   );
 }

@@ -1,8 +1,14 @@
 import { useSyncExternalStore } from 'react';
-import { getUser, publish, type ProcurementShare } from './lib/kmeSuite';
+import { publish, type ProcurementShare } from './lib/kmeSuite';
+import { setLiveIds } from './ids';
+import { liveMode, supabase } from './lib/supabase';
+import { fetchAll, persist, type Client } from './remote';
+import { getUser } from './session';
 import { isOverdue, type Result } from './procurement';
 import { emptyDb, sampleDb } from './seed';
 import { MANAGER_LIMIT, type Actor, type Db } from './types';
+
+setLiveIds(liveMode);
 
 const KEY = 'kme-procurement:v1';
 const listeners = new Set<() => void>();
@@ -21,6 +27,11 @@ function load(): Db {
 
 function commit(db: Db): void {
   cache = db;
+  if (liveMode) {
+    listeners.forEach((l) => l());
+    shareWithSuite(db);
+    return;
+  }
   try {
     localStorage.setItem(KEY, JSON.stringify(db));
   } catch {
@@ -55,6 +66,53 @@ const subscribe = (l: () => void) => {
   };
 };
 
+// ---- Live mode (Supabase) ----
+let syncError: string | null = null;
+let queue: Promise<void> = Promise.resolve();
+let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+const client = supabase as unknown as Client | null;
+
+async function refresh(): Promise<void> {
+  if (!client) return;
+  try {
+    cache = (await fetchAll(client)).db;
+    listeners.forEach((l) => l());
+    shareWithSuite(cache);
+  } catch (e) {
+    syncError = e instanceof Error ? e.message : 'Could not load data';
+    listeners.forEach((l) => l());
+  }
+}
+
+/** Start loading from the server once someone is signed in, and keep the data fresh while the app is open. */
+export function startLive(): () => void {
+  if (!supabase || !client) return () => {};
+  void refresh();
+  const soon = () => {
+    clearTimeout(refreshTimer);
+    refreshTimer = setTimeout(() => void refresh(), 400);
+  };
+  const channel = supabase.channel('procurement-changes');
+  for (const table of ['proc_suppliers', 'proc_requisitions', 'proc_orders', 'proc_receipts']) channel.on('postgres_changes', { event: '*', schema: 'public', table }, soon);
+  channel.subscribe();
+  return () => void supabase?.removeChannel(channel);
+}
+
+function saveRemote(prev: Db, next: Db): void {
+  if (!client) return;
+  syncError = null;
+  queue = queue.then(async () => {
+    try {
+      await persist(client, prev, next);
+    } catch (e) {
+      syncError = e instanceof Error ? e.message : 'Could not save';
+    }
+    await refresh(); // success: pick up server-set fields; failure: roll back to what the server holds
+  });
+}
+
+export const useSyncError = (): string | null => useSyncExternalStore(subscribe, () => syncError);
+
 export const useDb = (): Db => useSyncExternalStore(subscribe, load);
 
 /** Role comes from the signed-in KME account: the owner approves anything, a manager up to the limit. */
@@ -68,9 +126,15 @@ export { MANAGER_LIMIT, isOverdue };
 export function run(fn: (db: Db, by: Actor) => Result): string | null {
   const r = fn(load(), actor());
   if (!r.ok) return r.error;
+  const prev = load();
   commit(r.db);
+  if (liveMode) saveRemote(prev, r.db);
   return null;
 }
 
-export const loadSample = () => commit(sampleDb('Lerato Buyer'));
-export const clearAll = () => commit(emptyDb());
+export const loadSample = () => {
+  if (!liveMode) commit(sampleDb('Lerato Buyer'));
+};
+export const clearAll = () => {
+  if (!liveMode) commit(emptyDb());
+};
